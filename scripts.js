@@ -1625,33 +1625,6 @@
       </form>
     </div>
 
-    <!-- Review bottom sheet — opened only by the gated "Leave a review" button on product pages -->
-    <div data-sheet="review" class="bottom-sheet">
-      <div class="mx-auto w-10 h-1 rounded-full bg-neutral-200 mb-4 md:hidden"></div>
-      <div class="flex items-center justify-between mb-4">
-        <h2 class="font-semibold text-textSecondary text-lg">Write a Review</h2>
-        <button type="button" data-close class="grid place-items-center w-8 h-8 rounded-full hover:bg-neutral-100 text-textSecondary">${ICON.close}</button>
-      </div>
-      <form data-review-form class="flex flex-col gap-4">
-        <div class="flex flex-col gap-1.5">
-          <span class="label">Your rating</span>
-          <div class="flex items-center gap-1" data-review-stars>
-            ${[1, 2, 3, 4, 5]
-              .map(
-                (n) =>
-                  `<button type="button" data-review-star="${n}" aria-label="${n} star${n > 1 ? "s" : ""}" class="review-star text-gray-300 hover:text-cta transition-colors"><svg viewBox="0 0 24 24" class="w-7 h-7 fill-current"><path d="M12 2l2.9 6.26L21.6 9.27l-4.8 4.68 1.13 6.6L12 17.77l-5.93 3.12 1.13-6.6-4.8-4.68 6.7-1.01L12 2z"/></svg></button>`,
-              )
-              .join("")}
-          </div>
-        </div>
-        <label class="flex flex-col gap-1.5">
-          <span class="label">Your review</span>
-          <textarea rows="4" required placeholder="Tell others what you loved about it…" class="w-full text-sm text-textSecondary outline-none bg-white border border-neutral-200 rounded-lg p-3 resize-none placeholder:text-customGrayMedium"></textarea>
-        </label>
-        <button type="submit" class="btn btn--primary btn--md w-full justify-center">Submit Review</button>
-      </form>
-    </div>
-
     <!-- No floating cart.
          The base template pinned a cart button under the category rail so it
          followed you down a long menu. Percaal's header is sticky and already
@@ -1669,7 +1642,7 @@
     menu: '[data-drawer="menu"]',
     search: '[data-modal="search"]',
     location: '[data-sheet="location"]',
-    review: '[data-sheet="review"]',
+    "review-add": '[data-modal="review-add"]',
     lang: '[data-modal="lang"]',
     storepicker: '[data-modal="storepicker"]',
     schedule: '[data-modal="schedule"]',
@@ -4603,54 +4576,111 @@
       }),
     );
 
-    // Reviews "Show more / less": reveal/hide [data-review-extra] cards.
+    /* Reviews "Show N More / Show Less".
+
+       The collapsed label carries its own count ("Show 7 More" in the
+       Figma frame), so it is derived from how many [data-review-extra]
+       rows are actually hidden rather than hard-coded. The expanded
+       label comes off data-label-less. */
     scope.querySelectorAll("[data-reviews-toggle]").forEach((btn) => {
       const section = btn.closest("section");
       const extras = section ? [...section.querySelectorAll("[data-review-extra]")] : [];
       const label = btn.querySelector("[data-reviews-toggle-label]");
+      // This runs once at boot and again after a page controller fills the
+      // list, so both branches must be idempotent: the empty pass hides the
+      // wrapper, and the populated pass has to put it back.
+      const wrap = btn.parentElement;
+      const target = wrap && wrap.children.length === 1 ? wrap : btn;
       if (!extras.length) {
-        btn.hidden = true; // nothing to reveal
+        // Nothing hidden — hide the whole wrapper, not just the control,
+        // so the 32px rhythm below the list doesn't gain a dead gap.
+        target.hidden = true;
         return;
       }
+      target.hidden = false;
+      if (btn.dataset.reviewsBound) return; // don't stack a second listener
+      btn.dataset.reviewsBound = "1";
+      const more = btn.getAttribute("data-label-more") || "Show " + extras.length + " More";
+      const less = btn.getAttribute("data-label-less") || "Show Less";
+      if (label) label.textContent = more;
       btn.addEventListener("click", () => {
         const expanded = btn.getAttribute("aria-expanded") === "true";
         extras.forEach((e) => (e.hidden = expanded));
         btn.setAttribute("aria-expanded", String(!expanded));
         btn.classList.toggle("is-expanded", !expanded);
-        if (label) label.textContent = expanded ? "Show more reviews" : "Show less";
+        if (label) label.textContent = expanded ? more : less;
+        // Collapsing from far down the list would otherwise leave the
+        // viewport somewhere past the section; pull it back to the control.
+        if (expanded) btn.scrollIntoView({ block: "center", behavior: "smooth" });
       });
     });
 
-    // Review sheet: star picker (click star N → fill 1..N) + submit closes the sheet.
+    /* Star picker in the Add Review popup. Buttons, not radios, because
+       the row previews on hover; the chosen value lives on the group's
+       data-rating and is mirrored into [data-review-rating] so the form
+       submits it. Hovering paints, leaving repaints the real choice. */
     scope.querySelectorAll("[data-review-stars]").forEach((group) => {
+      if (group.dataset.reviewsBound) return;
+      group.dataset.reviewsBound = "1";
       const stars = [...group.querySelectorAll("[data-review-star]")];
-      const paint = (n) =>
-        stars.forEach((s, i) => {
-          s.classList.toggle("text-cta", i < n);
-          s.classList.toggle("text-gray-300", i >= n);
-        });
-      stars.forEach((s) =>
+      const mirror = group.querySelector("[data-review-rating]");
+      const paint = (n) => stars.forEach((s, i) => s.classList.toggle("is-on", i < n));
+      const current = () => Number(group.dataset.rating || 0);
+      stars.forEach((s) => {
+        const n = Number(s.getAttribute("data-review-star"));
+        s.addEventListener("mouseenter", () => paint(n));
+        s.addEventListener("focus", () => paint(n));
         s.addEventListener("click", () => {
-          group.dataset.rating = s.getAttribute("data-review-star");
-          paint(Number(group.dataset.rating));
-        }),
-      );
+          group.dataset.rating = String(n);
+          if (mirror) mirror.value = String(n);
+          group.removeAttribute("data-invalid");
+          paint(n);
+        });
+      });
+      group.addEventListener("mouseleave", () => paint(current()));
+      group.addEventListener("focusout", () => setTimeout(() => paint(current()), 0));
+      paint(current());
     });
-    scope.querySelectorAll("[data-review-form]").forEach((f) =>
+
+    /* Submitting is a demo flow: the review is prepended to the list so
+       the user sees their own words land, then the popup closes and the
+       form resets. Nothing is persisted — there is no backend. */
+    scope.querySelectorAll("[data-review-form]").forEach((f) => {
+      // Bound twice otherwise — once at boot, once when a page controller
+      // re-inits the popup — which would post the review twice.
+      if (f.dataset.reviewsBound) return;
+      f.dataset.reviewsBound = "1";
       f.addEventListener("submit", (e) => {
         e.preventDefault();
+        const group = f.querySelector("[data-review-stars]");
+        const rating = Number((group && group.dataset.rating) || 0);
+        // A star rating can't be `required`, so it is checked by hand.
+        if (!rating) {
+          if (group) group.setAttribute("data-invalid", "true");
+          const first = group && group.querySelector("[data-review-star]");
+          if (first) first.focus();
+          return;
+        }
+        const name = (f.querySelector("[data-review-name]") || {}).value || "You";
+        const text = (f.querySelector("[data-review-text]") || {}).value || "";
+        const list = document.querySelector("[data-reviews-list]");
+        if (list && typeof window.percaalRenderReview === "function") {
+          list.insertAdjacentHTML("afterbegin", window.percaalRenderReview({
+            name: name.trim(),
+            rating: rating,
+            text: text.trim(),
+          }));
+        }
         closeOverlay();
         f.reset();
-        const group = f.querySelector("[data-review-stars]");
         if (group) {
           group.dataset.rating = "";
-          group.querySelectorAll("[data-review-star]").forEach((s) => {
-            s.classList.remove("text-cta");
-            s.classList.add("text-gray-300");
-          });
+          const mirror = group.querySelector("[data-review-rating]");
+          if (mirror) mirror.value = "";
+          group.querySelectorAll("[data-review-star]").forEach((s) => s.classList.remove("is-on"));
         }
-      }),
-    );
+      });
+    });
   }
 
   /* ---------------------------------------------------------------

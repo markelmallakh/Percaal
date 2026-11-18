@@ -76,11 +76,11 @@
 
             <div class="pdp__rating" aria-label="Rated 4 out of 5 (12 reviews)">
               <span class="pdp__stars" aria-hidden="true">
-                <span class="ico ico-16" data-ico="star"></span>
-                <span class="ico ico-16" data-ico="star"></span>
-                <span class="ico ico-16" data-ico="star"></span>
-                <span class="ico ico-16" data-ico="star"></span>
-                <span class="ico ico-16 is-muted" data-ico="star"></span>
+                <span class="ico ico-16" data-ico="star-solid"></span>
+                <span class="ico ico-16" data-ico="star-solid"></span>
+                <span class="ico ico-16" data-ico="star-solid"></span>
+                <span class="ico ico-16" data-ico="star-solid"></span>
+                <span class="ico ico-16 is-muted" data-ico="star-solid"></span>
               </span>
               <span class="pdp__rating-count">12</span>
             </div>
@@ -172,9 +172,73 @@
           <div class="egrid egrid--4" data-related></div>
         </div>
       </section>
+
+      <!-- Reviews (Figma 68:1631) — the frame puts this after Related
+           Products, on the same #F0EEEA paper. Five reviews are drawn and
+           the remainder arrive behind "Show N More"; the rows themselves
+           are rendered by the controller below so the Add Review popup can
+           prepend to the same markup it reads. -->
+      <section class="pdp-reviews" aria-labelledby="pdp-reviews-title">
+        <div class="pdp-reviews__inner">
+          <h2 class="pdp-reviews__title" id="pdp-reviews-title">Reviews</h2>
+          <div class="pdp-reviews__list" data-reviews-list></div>
+          <div class="pdp-reviews__more">
+            <button type="button" class="link-more" data-reviews-toggle aria-expanded="false">
+              <span data-reviews-toggle-label>Show More</span>
+            </button>
+          </div>
+          <button type="button" class="cta cta--border-black cta--sentence pdp-reviews__add" data-open="review-add">
+            <span class="cta__icon ico" data-ico="plus-sign"></span>
+            Add Review
+          </button>
+        </div>
+      </section>
     </main>
 
     <div id="site-footer"></div>
+
+    <!-- Add Review popup. Not drawn in Figma — the frame gives the button
+         but no sheet — so it borrows the address popup's card, fields and
+         close control. Opened through the shared overlay plumbing
+         (data-open="review-add"). -->
+    <div data-modal="review-add" class="modal-shell">
+      <form class="rvpop" data-modal-box data-review-form>
+        <div class="rvpop__head">
+          <h2 class="rvpop__title">Write a Review</h2>
+          <button type="button" class="rvpop__close" data-close aria-label="Close">
+            <span class="ico" data-ico="cancel-01"></span>
+          </button>
+        </div>
+
+        <div class="rvpop__body">
+          <div class="field">
+            <span class="field__label" id="rv-rating-label">Your Rating</span>
+            <div class="rvstars" data-review-stars role="group" aria-labelledby="rv-rating-label">
+              <button type="button" class="rvstars__btn" data-review-star="1" aria-label="1 star"><span class="ico" data-ico="star-solid"></span></button>
+              <button type="button" class="rvstars__btn" data-review-star="2" aria-label="2 stars"><span class="ico" data-ico="star-solid"></span></button>
+              <button type="button" class="rvstars__btn" data-review-star="3" aria-label="3 stars"><span class="ico" data-ico="star-solid"></span></button>
+              <button type="button" class="rvstars__btn" data-review-star="4" aria-label="4 stars"><span class="ico" data-ico="star-solid"></span></button>
+              <button type="button" class="rvstars__btn" data-review-star="5" aria-label="5 stars"><span class="ico" data-ico="star-solid"></span></button>
+              <input type="hidden" name="rating" data-review-rating />
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="rv-name">Your Name</label>
+            <input class="field__input" id="rv-name" name="name" type="text" required data-review-name placeholder="Mark A." />
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="rv-text">Your Review</label>
+            <textarea class="field__input rvpop__textarea" id="rv-text" name="review" required data-review-text placeholder="Tell others what you loved about it…"></textarea>
+          </div>
+
+          <p class="rvpop__note">Published after moderation, shown with your first name and last initial.</p>
+        </div>
+
+        <button type="submit" class="cta cta--brown cta--sentence cta--block">Submit Review</button>
+      </form>
+    </div>
 
     <script>
       /* ---------------------------------------------------------------
@@ -592,6 +656,83 @@
           });
         }
 
+        /* ---- Reviews (Figma 68:1631) ---------------------------------
+           Twelve reviews: the five the frame draws, then seven more
+           behind "Show 7 More" — which is also why the rating row above
+           reads 12. Flags are the four shipping countries the site has
+           artwork for. Written here rather than in the catalogue because
+           they are demo copy, not product data. */
+        /* `ic` below is a `var` assigned after this block, so it is still
+           undefined here — this block takes its own handle on the icon set. */
+        var ICO = window.icon || function () { return ""; };
+        var REVIEWS = [
+          ["Adriano M.", "us", 5, "I absolutely adore these sheets! The fabric is incredibly soft, and the quality exceeded my expectations. They fit perfectly on my mattress and look great with my bedding."],
+          ["Michael S.", "de", 5, "The design is stunning! I used them for a guest room, and everyone loved how soft and inviting they felt. They\u2019re a fantastic addition to any home."],
+          ["Sarah M.", "eg", 5, "I was amazed by the quality and attention to detail. They\u2019re chic yet understated, pairing beautifully with both casual and formal decor."],
+          ["Abdulrahman A.", "ae", 5, "I was pleasantly surprised by the quality and the finishing details. It\u2019s stylish without being over the top, and it pairs really well with both jeans and more formal looks."],
+          ["Magdy M.", "eg", 5, "Very happy with this purchase. The design is elegant and the fabric feels great on the skin. It\u2019s the kind of piece that instantly elevates a simple outfit."],
+          ["Nourhan K.", "eg", 4, "Lovely weight and a really even weave. Took one wash to soften fully, and it has held its colour since \u2014 I ordered a second set in white."],
+          ["Tarek H.", "eg", 4, "Good value for the quality. Delivery to Cairo was quick and the packaging was neat enough to give as a gift."],
+          ["Lara F.", "de", 5, "Breathable enough for summer nights without feeling thin. This is the first set I have owned that does not need ironing to look made."],
+          ["Omar S.", "ae", 4, "Fits a deep mattress properly, which is rare. The corners still grip after a dozen washes."],
+          ["Heba A.", "eg", 3, "The fabric is genuinely good, but the colour reads warmer than it does on screen. Worth checking against your own bedding first."],
+          ["Daniel R.", "us", 4, "Crisp the way a good hotel sheet is crisp. It softens with use rather than going limp."],
+          ["Mariam Z.", "eg", 4, "Beautiful finish on the hems. I only wish the deeper sizes came in more colours."],
+        ];
+
+        /* One review row. Exposed on window because the Add Review popup
+           (handled in scripts.js) prepends through the same renderer, so
+           a submitted review is indistinguishable from a seeded one.
+           Icons are inlined here rather than left for the [data-ico]
+           hydrator below, which has already run by then. */
+        function reviewHTML(r, extra) {
+          var stars = "";
+          for (var i = 1; i <= 5; i++) {
+            stars += '<span class="ico' + (i > r.rating ? " is-muted" : "") + '">' + ICO("star-solid") + "</span>";
+          }
+          var flag = r.flag
+            ? '<img class="review__flag" src="images/flag-' + r.flag + '.webp" alt="" loading="lazy" width="23" height="17" />'
+            : "";
+          return (
+            '<article class="review"' + (extra ? " data-review-extra hidden" : "") + ">" +
+            '<div class="review__head"><span class="review__name">' + esc(r.name) + "</span>" + flag + "</div>" +
+            '<div class="review__stars" role="img" aria-label="Rated ' + r.rating + ' out of 5">' + stars + "</div>" +
+            '<p class="review__text">' + esc(r.text) + "</p>" +
+            "</article>"
+          );
+        }
+        function esc(t) {
+          return String(t).replace(/[&<>"]/g, function (c) {
+            return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+          });
+        }
+        window.percaalRenderReview = function (r) {
+          return reviewHTML({ name: r.name, flag: "", rating: r.rating, text: r.text }, false);
+        };
+
+        var rlist = document.querySelector("[data-reviews-list]");
+        if (rlist) {
+          var VISIBLE = 5; /* the frame draws five */
+          rlist.innerHTML = REVIEWS.map(function (r, i) {
+            return reviewHTML({ name: r[0], flag: r[1], rating: r[2], text: r[3] }, i >= VISIBLE);
+          }).join("");
+
+          /* Keep the rating row above honest: it is the average of these
+             reviews, not a separate hard-coded number that could drift. */
+          var total = REVIEWS.reduce(function (a, r) { return a + r[2]; }, 0);
+          var avg = total / REVIEWS.length;
+          var filled = Math.round(avg);
+          var row = document.querySelector(".pdp__rating");
+          if (row) {
+            row.setAttribute("aria-label", "Rated " + (Math.round(avg * 10) / 10) + " out of 5 (" + REVIEWS.length + " reviews)");
+            row.querySelectorAll(".pdp__stars .ico").forEach(function (el, i) {
+              el.classList.toggle("is-muted", i >= filled);
+            });
+            var count = row.querySelector(".pdp__rating-count");
+            if (count) count.textContent = String(REVIEWS.length);
+          }
+        }
+
         /* Inline every icon declared with data-ico — populated here so
            the breadcrumb arrows, star row, favourite heart and delivery
            scooter render after this page's own DOM is in place. */
@@ -599,6 +740,19 @@
         document.querySelectorAll("[data-ico]").forEach(function (el) {
           el.innerHTML = ic(el.getAttribute("data-ico"));
         });
+
+        /* scripts.js boots before this controller runs (it is deferred and
+           so registers its DOMContentLoaded listener first), which means
+           initDemoForms has already swept the page and found an empty
+           review list. Re-run it over just the two roots that gained
+           markup — the section and the popup — rather than over the whole
+           document, which would double-bind every other control. */
+        if (window.kInit) {
+          [".pdp-reviews", '[data-modal="review-add"]'].forEach(function (sel) {
+            var el = document.querySelector(sel);
+            if (el) window.kInit(el);
+          });
+        }
 
         /* Accordion sections in the buy box (Product Specifications /
            Care). One open at a time: opening one closes the other, and

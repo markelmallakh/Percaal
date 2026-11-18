@@ -13246,3 +13246,218 @@ nav[aria-label="Breadcrumb"] > :last-child {
     padding-bottom: calc(12px + 60px + env(safe-area-inset-bottom));
   }
 }
+
+/* ---------------------------------------------------------------------
+   PRODUCT REVIEWS  —  Figma 68:1631 (1512 x 1261)
+
+   Sits after Related Products and before Recently Viewed, on the same
+   #F0EEEA paper as the rest of the PDP's lower bands.
+
+   The geometry, read off the frame: title at y=100 (55 tall), list at
+   y=187, five reviews of 116px each on a 180px pitch, the hairline
+   centred in the 64px between them (32 above, 32 below). Review text
+   wraps at 824px while the rules run the list's full 920px — so the cap
+   lives on the text, not on the row.
+
+   Colours are sampled from the export, not guessed: name and stars
+   #2C2929, body #707176 (--gray-7), rule #D8D9DA (--gray-2), the
+   "Show N More" link #9B9C9F (--gray-5), and the Add Review button is
+   the one oddity — a black 1px border carrying a --gray-8 label.
+   --------------------------------------------------------------------- */
+.pdp-reviews {
+  background: var(--offwhite);
+  padding-block: 100px;
+}
+.pdp-reviews__inner {
+  margin-inline: auto;
+  max-width: var(--page-w);
+  padding-inline: var(--gutter);
+}
+.pdp-reviews__title {
+  margin: 0 0 32px;
+  font-family: var(--font-heading);
+  font-weight: 400;
+  font-size: 42px;
+  line-height: 1.3;
+  color: var(--black);
+}
+.pdp-reviews__list {
+  max-width: 920px;
+}
+
+/* One review. 116px tall at the design's copy length: a 26px name row,
+   16px, the 16px star row, 16px, then two 21px lines of body. */
+.review__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+/* The frame sets these at 20/26 and 18/21, which reads as a wall of text
+   once twelve of them stack up — Mark asked for it lighter, so the block
+   steps down to 16/22 and 15/22 with the internal gaps pulled in from 16
+   to 10. Deliberate deviation from Figma 68:1631. */
+.review__name {
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-size: 16px;
+  line-height: 22px;
+  color: var(--black);
+}
+/* 23 x 17 in the frame — a real flag image, so it keeps its own
+   proportions rather than being stretched to the box. */
+.review__flag {
+  flex: none;
+  width: 23px;
+  height: 17px;
+  object-fit: cover;
+  display: block;
+}
+.review__stars {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: 10px;
+  color: var(--black);
+}
+.review__stars .ico { width: 14px; height: 14px; }
+.review__stars .is-muted { color: var(--gray-3); }
+/* 720 rather than the frame's 824: at 15px an 824px line runs past 110
+   characters, which is what made the section feel like a slab. */
+.review__text {
+  margin: 10px 0 0;
+  max-width: 720px;
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--gray-7);
+}
+/* The rule sits in the middle of the 64px between two reviews. */
+/* 24 above the rule and 23 below, the 1px border absorbed into the gap
+   rather than added on top of it (the frame's divider is a zero-height
+   vector whose stroke straddles the line). */
+.review + .review {
+  margin-top: 24px;
+  padding-top: 23px;
+  border-top: 1px solid var(--gray-2);
+}
+/* Hidden overflow reviews: [hidden] alone is enough, but the toggle
+   flips it, so keep the display rule explicit. */
+.review[hidden] { display: none; }
+
+.pdp-reviews__more { margin-top: 32px; }
+/* The Links component with no trailing icon. */
+.pdp-reviews__more .link-more { background: none; border-top: 0; border-inline: 0; padding-inline: 0; cursor: pointer; }
+
+.pdp-reviews__add {
+  margin-top: 32px;
+  color: var(--gray-8);
+}
+.pdp-reviews__add:hover { color: var(--offwhite); }
+.pdp-reviews__add .cta__icon { width: 13px; height: 13px; }
+
+@media (max-width: 1024px) {
+  .pdp-reviews { padding-block: 72px; }
+}
+@media (max-width: 767px) {
+  .pdp-reviews { padding-block: 56px; }
+  .pdp-reviews__title { font-size: 32px; margin-bottom: 24px; }
+  .review + .review { margin-top: 20px; padding-top: 19px; }
+  .pdp-reviews__more { margin-top: 24px; }
+  /* The blanket mobile CTA rule already takes this full width; it only
+     needs to stop being inline-flex-centred against a 161px box. */
+  .pdp-reviews__add { margin-top: 24px; }
+}
+
+/* ---------------------------------------------------------------------
+   ADD REVIEW POPUP
+
+   Not drawn in the Figma file — the frame gives the button but no sheet
+   behind it — so it is built from the address popup's vocabulary
+   (.apop): white 460px card, 24px padding, Adamina 24px title, the same
+   close control and the same field styling, so it reads as one family.
+   --------------------------------------------------------------------- */
+.rvpop {
+  background: var(--white);
+  width: 460px;
+  max-width: 100%;
+  padding: 24px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  max-height: 86vh;
+  overflow-y: auto;
+}
+.rvpop__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.rvpop__title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: 400;
+  font-size: 24px;
+  line-height: 1.3;
+  color: var(--black);
+}
+.rvpop__close {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  color: var(--black);
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.rvpop__close .ico { width: 100%; height: 100%; }
+.rvpop__body { display: flex; flex-direction: column; gap: 16px; }
+.rvpop__note {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 12px;
+  line-height: 1.4;
+  letter-spacing: 1px;
+  color: var(--gray-6);
+}
+.rvpop__textarea {
+  min-height: 112px;
+  padding: 10px 12px;
+  resize: vertical;
+  line-height: 1.4;
+}
+
+/* Star picker. Buttons rather than radios because the whole row previews
+   on hover; the real value rides on the fieldset's data-rating and is
+   mirrored into a hidden input so the form still submits one. */
+.rvstars {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.rvstars__btn {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gray-3);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: color 0.15s ease, transform 0.15s ease;
+}
+.rvstars__btn .ico { width: 24px; height: 24px; }
+.rvstars__btn.is-on { color: var(--black); }
+.rvstars__btn:hover { transform: translateY(-1px); }
+.rvstars__btn:focus-visible { outline: 2px solid var(--black); outline-offset: 2px; }
+
+@media (max-width: 767px) {
+  .rvpop { width: 100%; gap: 24px; }
+}
+/* A star rating can't carry `required`, so an attempted submit without
+   one marks the group instead of silently doing nothing. */
+.rvstars[data-invalid] .rvstars__btn { color: var(--error); }
