@@ -6,10 +6,28 @@
       "runtimeExecutable": "node",
       "runtimeArgs": [
         "-e",
-        "const http=require('http'),fs=require('fs'),path=require('path');\nconst ROOT='/Users/markamir/Documents/GitHub/Percaal';\nconst PORT=Number(process.env.PORT)||8899;\nconst TYPES={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.woff2':'font/woff2','.ico':'image/x-icon','.json':'application/json','.mp4':'video/mp4'};\nhttp.createServer((req,res)=>{\n  let p=decodeURIComponent(req.url.split('?')[0]);\n  if(p.endsWith('/')) p+='index.html';\n  const file=path.join(ROOT,path.normalize(p));\n  if(!file.startsWith(ROOT)){res.writeHead(403).end('Forbidden');return;}\n  fs.readFile(file,(err,buf)=>{\n    if(err){res.writeHead(404,{'Content-Type':'text/plain'}).end('Not found: '+p);return;}\n    res.writeHead(200,{'Content-Type':TYPES[path.extname(file).toLowerCase()]||'application/octet-stream','Cache-Control':'no-store, max-age=0'});\n    res.end(buf);\n  });\n}).listen(PORT,'127.0.0.1',()=>console.log('serving Percaal from '+ROOT+' on http://127.0.0.1:'+PORT));"
+        "const http=require('http'),fs=require('fs'),path=require('path'),os=require('os');\nconst ROOT='/Users/markamir/Documents/GitHub/Percaal';\nconst PORT=Number(process.env.PORT)||8899;\n/* Binds 0.0.0.0, not 127.0.0.1, so the build is reachable from a phone or\n   another machine on the same Wi-Fi for responsive testing and demos. The\n   path guard below is what keeps that safe: only files under ROOT are served. */\nconst HOST='0.0.0.0';\nconst TYPES={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.woff2':'font/woff2','.ico':'image/x-icon','.json':'application/json','.mp4':'video/mp4'};\nhttp.createServer((req,res)=>{\n  let p=decodeURIComponent(req.url.split('?')[0]);\n  if(p.endsWith('/')) p+='index.html';\n  const file=path.join(ROOT,path.normalize(p));\n  if(!file.startsWith(ROOT)){res.writeHead(403).end('Forbidden');return;}\n  fs.readFile(file,(err,buf)=>{\n    if(err){res.writeHead(404,{'Content-Type':'text/plain'}).end('Not found: '+p);return;}\n    res.writeHead(200,{'Content-Type':TYPES[path.extname(file).toLowerCase()]||'application/octet-stream','Cache-Control':'no-store, max-age=0'});\n    res.end(buf);\n  });\n}).listen(PORT,HOST,()=>{\n  const nets=os.networkInterfaces();\n  const lan=[].concat(...Object.values(nets)).filter(n=>n.family==='IPv4'&&!n.internal).map(n=>n.address);\n  console.log('serving Percaal from '+ROOT);\n  console.log('  local:   http://localhost:'+PORT);\n  lan.forEach(a=>console.log('  network: http://'+a+':'+PORT));\n});"
       ],
       "autoPort": true,
       "port": 8899
+    },
+    {
+      "name": "micro-interactions",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "/Users/markamir/Documents/GitHub/Micro interactions/server.js"
+      ],
+      "port": 8877
+    },
+    {
+      "name": "zilal",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "-e",
+        "const http=require('http'),fs=require('fs'),path=require('path');\nconst ROOT='/Users/markamir/Documents/GitHub/zilal';\nconst PORT=Number(process.env.PORT)||8920;\nconst TYPES={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.woff2':'font/woff2','.mp4':'video/mp4','.json':'application/json'};\nhttp.createServer((req,res)=>{\n  let p=decodeURIComponent(req.url.split('?')[0]); if(p.endsWith('/')) p+='index.html';\n  const file=path.join(ROOT,path.normalize(p));\n  if(!file.startsWith(ROOT)){res.writeHead(403).end('Forbidden');return;}\n  fs.stat(file,(err,st)=>{\n    if(err||!st.isFile()){res.writeHead(404,{'Content-Type':'text/plain'}).end('Not found: '+p);return;}\n    const type=TYPES[path.extname(file).toLowerCase()]||'application/octet-stream';\n    const range=req.headers.range&&/bytes=(\\d*)-(\\d*)/.exec(req.headers.range);\n    const base={'Content-Type':type,'Accept-Ranges':'bytes','Cache-Control':'no-store'};\n    if(range){\n      const start=range[1]?+range[1]:0, end=range[2]?Math.min(+range[2],st.size-1):st.size-1;\n      res.writeHead(206,{...base,'Content-Range':`bytes ${start}-${end}/${st.size}`,'Content-Length':end-start+1});\n      fs.createReadStream(file,{start,end}).pipe(res);\n    } else {\n      res.writeHead(200,{...base,'Content-Length':st.size});\n      fs.createReadStream(file).pipe(res);\n    }\n  });\n}).listen(PORT,'0.0.0.0',()=>console.log('serving Zilal on http://localhost:'+PORT));"
+      ],
+      "port": 8920,
+      "autoPort": true
     }
   ]
 }
