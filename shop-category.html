@@ -62,6 +62,15 @@
         </div>
       </section>
 
+      <!-- Sub-category chips. Rendered by the controller from whatever
+           sub-categories the catalogue actually holds behind this key, and
+           hidden entirely when there are fewer than two. -->
+      <section class="catchips" data-subchips-row hidden>
+        <div class="catchips__inner">
+          <div class="catchips__row" role="group" aria-label="Filter by sub-category" data-subchips></div>
+        </div>
+      </section>
+
       <!-- Grid -->
       <section class="section section--tight">
         <div class="container-design">
@@ -172,20 +181,75 @@
           "tc-400": ["Percale 400", F["tc-400"] ? F["tc-400"].long : ""],
           "tc-200": ["Percale 200", F["tc-200"] ? F["tc-200"].long : ""],
           blend: ["Easy-Care Blend", F.blend ? F.blend.long : ""],
+          /* These three were missing, so the page fell through to the
+             key itself and titled itself "decor", "household", "new". */
+          decor: ["Décor & Accessories", "Trays, cushions and the small pieces that dress the rooms around the bed."],
+          household: ["Household", "Table linen and furniture for the rest of the house."],
+          new: ["New In", "The most recent additions to the collection."],
+          "bed-sheets": ["Bed Sheets", "Fitted, flat and full kits, in percale and easy-care blend."],
+          pillowcases: ["Pillowcases", "Standard size, in every weave we spin."],
+          "table-linen": ["Table Linen", "Cloths and runners in the house palette."],
+          furniture: ["Furniture", "Solid-wood pieces, built to outlast the linen on them."],
         };
+
+        /* Chip labels, deliberately shorter than the page titles above —
+           a chip row has to stay readable on one line. Only the
+           sub-categories the catalogue actually contains are listed:
+           bedding splits four ways and household two, while towels and
+           décor hold a single sub each and so get no row at all. */
+        var SUB_LABELS = {
+          "bed-sheets": "Bed Sheets",
+          pillowcases: "Pillowcases",
+          "duvet-covers": "Duvet Covers",
+          pillows: "Pillows",
+          towels: "Towels",
+          "table-linen": "Table Linen",
+          furniture: "Furniture",
+          decor: "Décor",
+        };
+
+        /* Tag keys are a third thing ?c= can carry. The homepage and the
+           404 rail both link "New In" as ?c=new, which matched no cat,
+           sub or fabric and so returned an empty grid. */
+        var TAG_KEYS = ["new", "best", "staff"];
 
         var params = new URLSearchParams(location.search);
         var key = params.get("c") || "bedding";
         var state = {
+          subs: [],            /* empty = "All <Category>" */
           fabrics: F[key] ? [key] : [],
           colours: params.get("colour") ? [params.get("colour")] : [],
           sort: "featured",
         };
 
-        /* The base set: everything this URL is "about", before filters. */
-        function base() {
+        /* Everything this URL is "about", before any filtering. */
+        function universe() {
           if (F[key]) return P.filter(function (p) { return p.fabrics.indexOf(key) > -1; });
+          if (TAG_KEYS.indexOf(key) > -1)
+            return P.filter(function (p) { return (p.tags || []).indexOf(key) > -1; });
           return P.filter(function (p) { return p.cat === key || p.sub === key; });
+        }
+
+        /* The sub-categories present in this universe, in catalogue order.
+           Only meaningful when the key is a category — landing on a sub
+           already answers the question the chips would ask. */
+        function subsFor() {
+          if (F[key] || TAG_KEYS.indexOf(key) > -1) return [];
+          if (!P.some(function (p) { return p.cat === key; })) return [];
+          var out = [];
+          universe().forEach(function (p) {
+            if (p.sub && out.indexOf(p.sub) < 0) out.push(p.sub);
+          });
+          return out;
+        }
+
+        /* The base set: the universe narrowed to the chosen sub-categories.
+           No selection means all of them, which is what "All" is. */
+        function base() {
+          var set = universe();
+          if (state.subs.length)
+            set = set.filter(function (p) { return state.subs.indexOf(p.sub) > -1; });
+          return set;
         }
 
         var label = LABELS[key] || [key.replace(/-/g, " "), ""];
@@ -252,7 +316,45 @@
             .join("");
         }
 
+        /* The chip row is built once: the sub-categories behind a key do
+           not change as filters are applied. Counts would, which is why
+           the chips carry none — a number that moves while you click is
+           worse than no number. */
+        function buildSubChips() {
+          var row = document.querySelector("[data-subchips]");
+          var wrap = document.querySelector("[data-subchips-row]");
+          if (!row || !wrap) return;
+          var subs = subsFor();
+          /* One sub-category is the same set as "All" — two chips saying
+             the same thing. Leave the row out entirely. */
+          if (subs.length < 2) { wrap.hidden = true; return; }
+          wrap.hidden = false;
+
+          var all = '<button type="button" class="pdp__chip" data-sub="" aria-pressed="true">' +
+            "All " + esc(SUB_LABELS[key] || label[0]) + "</button>";
+          row.innerHTML = all + subs.map(function (sub) {
+            return '<button type="button" class="pdp__chip" data-sub="' + esc(sub) +
+              '" aria-pressed="false">' + esc(SUB_LABELS[sub] || sub.replace(/-/g, " ")) + "</button>";
+          }).join("");
+        }
+        function esc(t) {
+          return String(t).replace(/[&<>"]/g, function (c) {
+            return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+          });
+        }
+
+        function paintSubChips() {
+          document.querySelectorAll("[data-sub]").forEach(function (b) {
+            var v = b.getAttribute("data-sub");
+            /* "All" is lit precisely when nothing else is. */
+            var on = v ? state.subs.indexOf(v) > -1 : state.subs.length === 0;
+            b.classList.toggle("is-active", on);
+            b.setAttribute("aria-pressed", String(on));
+          });
+        }
+
         function paintChips() {
+          paintSubChips();
           document.querySelectorAll("[data-fabric]").forEach(function (b) {
             b.checked = state.fabrics.indexOf(b.getAttribute("data-fabric")) > -1;
           });
@@ -297,6 +399,18 @@
           if (on && i < 0) arr.push(value);
           else if (!on && i > -1) arr.splice(i, 1);
         }
+        /* Chips are buttons, not checkboxes, so they come through click.
+           Picking a sub-category drops "All"; unpicking the last one
+           restores it, because an empty selection IS "All". */
+        document.addEventListener("click", function (e) {
+          var chip = e.target.closest("[data-sub]");
+          if (!chip) return;
+          var val = chip.getAttribute("data-sub");
+          if (!val) state.subs = [];
+          else toggleIn(state.subs, val, state.subs.indexOf(val) < 0);
+          render();
+        });
+
         document.addEventListener("change", function (e) {
           var fb = e.target.closest("[data-fabric]");
           if (fb) {
@@ -315,6 +429,7 @@
           }
         });
 
+        buildSubChips();
         buildChips();
         render();
 

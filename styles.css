@@ -13461,3 +13461,54 @@ nav[aria-label="Breadcrumb"] > :last-child {
 /* A star rating can't carry `required`, so an attempted submit without
    one marks the group instead of silently doing nothing. */
 .rvstars[data-invalid] .rvstars__btn { color: var(--error); }
+
+/* ---------------------------------------------------------------------
+   CATEGORY SUB-CHIPS
+
+   A sub-category filter row under the category head: "All <Category>"
+   plus every sub-category the catalogue actually holds behind this key.
+   "All" is the resting state; picking sub-categories is multi-select,
+   and clearing the last one falls back to "All".
+
+   Reuses .pdp__chip — the Figma chip (34px, 15px sides, active = solid
+   ink) already drawn for the PDP's size and fabric rows — so the shop
+   has one chip, not two. The row only renders when a category has two
+   or more sub-categories; a lone "All Towels" chip is noise.
+
+   The head sits on 40px top and bottom, so the row takes the bottom
+   half of that rhythm: it belongs to the head, not to the grid.
+   --------------------------------------------------------------------- */
+.catchips { padding-bottom: 32px; margin-top: -8px; }
+.catchips__inner {
+  margin-inline: auto;
+  max-width: var(--page-w);
+  padding-inline: var(--gutter);
+}
+.catchips__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.catchips[hidden] { display: none; }
+
+@media (max-width: 767px) {
+  .catchips { padding-bottom: 24px; }
+  /* Scroll the row rather than wrapping it to three lines on a phone.
+     Full-bleed so the first chip still starts on the 16px rule and the
+     last one can run to the edge instead of stopping short of it. */
+  .catchips__inner {
+    padding-inline: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .catchips__inner::-webkit-scrollbar { display: none; }
+  .catchips__row {
+    flex-wrap: nowrap;
+    width: max-content;
+    padding-inline: var(--gutter);
+  }
+  /* The blanket mobile rule stretches every .cta full width; these are
+     chips in a scroller, so they keep their own size. */
+  .catchips .pdp__chip { flex: none; width: auto; }
+}
